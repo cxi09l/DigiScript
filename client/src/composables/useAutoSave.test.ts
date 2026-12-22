@@ -100,6 +100,26 @@ describe('useAutoSave', () => {
     expect(onTick).not.toHaveBeenCalled();
   });
 
+  it('does not restart when a pending save finishes after unmount', async () => {
+    const onTick = vi.fn();
+    const autoSave = mountWith(onTick);
+    autoSave.restart(true, 5);
+
+    let finishSave!: () => void;
+    const saving = new Promise<void>((resolve) => {
+      finishSave = resolve;
+    });
+    const restartAfterSave = saving.then(() => autoSave.restart(true, 5));
+
+    wrapper!.unmount();
+    wrapper = null;
+    finishSave();
+    await restartAfterSave;
+    vi.advanceTimersByTime(10 * 60_000);
+
+    expect(onTick).not.toHaveBeenCalled();
+  });
+
   it('stops the timer when the component unmounts', () => {
     const onTick = vi.fn();
     const autoSave = mountWith(onTick);
